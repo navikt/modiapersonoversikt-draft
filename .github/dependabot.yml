@@ -34,6 +34,10 @@ updates:
           - "*"
   - package-ecosystem: docker
     directory: /
+    ignore:
+      - dependency-name: cgr-nav/pull-through/nav.no/jre
+        update-types:
+          - version-update:semver-major
     schedule:
       interval: weekly
       day: monday
