@@ -2,18 +2,18 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 val mainClass = "no.nav.modiapersonoversikt.MainKt"
-val kotlinVersion = "2.4.21"
-val ktorVersion = "3.6.1"
+val kotlinVersion = "2.5.0"
+val ktorVersion = "3.6.2"
 val prometheusVersion = "1.18.0"
 val logbackVersion = "1.6.8"
 val logstashVersion = "9.0"
 val modiaCommonVersion = "1.2026.08.06-12.11-d922f6248916"
 val flywayVersion = "13.13.0"
 val hikariVersion = "7.1.0"
-val postgresqlVersion = "42.7.14"
+val postgresqlVersion = "42.7.15"
 
 plugins {
-    kotlin("jvm") version "2.4.21"
+    kotlin("jvm") version "2.5.0"
     application
     idea
 }
