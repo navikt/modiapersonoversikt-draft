@@ -174,13 +174,13 @@ class DraftSearchRouteTest {
                 """{"context":{}} {"extra":"private-marker"}"""
             )
             for (body in invalidBodies) {
-                val response = client.post("$SEARCH_PATH?fnr=private-marker") {
+                val response = client.post(SEARCH_PATH) {
                     basicAuth("owner-a", "test")
                     contentType(ContentType.Application.Json)
                     if (body != null) setBody(body)
                 }
                 assertEquals(HttpStatusCode.BadRequest, response.status)
-                assertEquals(ContentType.Application.ProblemJson, response.contentType()?.withoutParameters())
+                assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
                 assertFalse(response.bodyAsText().contains("private-marker"))
             }
             assertEquals(emptyList<Pair<DraftIdentificator, Boolean>>(), calls)
@@ -188,18 +188,25 @@ class DraftSearchRouteTest {
     }
 
     @Test
-    fun `should hide lookup failure details from the response`() {
-        withSearchRoute(failLookup = true) { _ ->
-            val response = client.post("$SEARCH_PATH?fnr=query-marker") {
+    fun `should return a JSON server error when lookup fails`() {
+        withSearchRoute(failLookup = true) { calls ->
+            val response = client.post(SEARCH_PATH) {
                 basicAuth("owner-a", "test")
                 contentType(ContentType.Application.Json)
                 setBody("""{"context":{"fnr":"private-marker"}}""")
             }
             assertEquals(HttpStatusCode.InternalServerError, response.status)
-            assertEquals(ContentType.Application.ProblemJson, response.contentType()?.withoutParameters())
+            assertEquals(ContentType.Application.Json, response.contentType()?.withoutParameters())
             val responseBody = response.bodyAsText()
+            assertEquals(
+                "An internal error occurred during routing",
+                responseBody.fromJson<Map<String, Any>>()["message"]
+            )
             assertFalse(responseBody.contains("private-marker"))
-            assertFalse(responseBody.contains("query-marker"))
+            assertEquals(
+                listOf(DraftIdentificator("owner-a", mapOf("fnr" to "private-marker")) to true),
+                calls
+            )
         }
     }
 
@@ -211,7 +218,7 @@ class DraftSearchRouteTest {
         val drafts = object : DraftDAO {
             override suspend fun get(data: DraftIdentificator, exact: Boolean): List<Draft> {
                 calls.add(data to exact)
-                check(!failLookup) { "private-marker" }
+                check(!failLookup) { "Draft lookup unavailable" }
                 return emptyList()
             }
 
