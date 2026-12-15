@@ -1,12 +1,28 @@
 package no.nav.modiapersonoversikt.infrastructure
 
+import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.server.application.ApplicationCall
 import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.statuspages.*
 import io.ktor.server.request.ApplicationRequest
 import io.ktor.server.response.respond
+import io.ktor.server.response.respondText
+import io.ktor.util.AttributeKey
 import no.nav.modiapersonoversikt.log
+import no.nav.modiapersonoversikt.utils.toJson
+
+internal val redactedErrorRoute = AttributeKey<String>("RedactedErrorRoute")
+
+internal suspend fun ApplicationCall.respondProblem(status: HttpStatusCode) {
+    respondText(
+        Problem("about:blank", status.description, status.value).toJson(),
+        ContentType.Application.ProblemJson,
+        status
+    )
+}
+
+private data class Problem(val type: String, val title: String, val status: Int)
 
 fun StatusPagesConfig.exceptionHandler() {
     exception<Throwable> { call, cause ->
