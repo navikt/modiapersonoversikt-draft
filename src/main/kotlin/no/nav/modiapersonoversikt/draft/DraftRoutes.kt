@@ -56,9 +56,9 @@ fun Route.draftRoutes(authProviders: Array<String?>, dao: DraftDAO, uuidDAO: Uui
                     if (!call.request.contentType().match(ContentType.Application.Json)) {
                         return@withSubject call.respondProblem(HttpStatusCode.UnsupportedMediaType)
                     }
-                    val (context, exact) = requireNotNull(call.receiveDraftSearch()) { "Invalid draft search body" }
-                    val dto = DraftIdentificatorDTO(subject, context)
-                    val result = dao.get(dto.fromDTO(), exact)
+                    val search = requireNotNull(call.receiveDraftSearch()) { "Invalid draft search body" }
+                    val dto = DraftIdentificatorDTO(subject, search.context)
+                    val result = dao.get(dto.fromDTO())
                     call.response.headers.append(HttpHeaders.CacheControl, "no-store")
                     call.respond(result.toDTO())
                 }
@@ -113,9 +113,7 @@ private suspend fun ApplicationCall.receiveDraftSearch(): DraftSearch? {
         if (!value.isTextual) return null
         key to value.textValue()
     }
-    val exact = body.get("exact")
-    if (exact != null && !exact.isBoolean) return null
-    return DraftSearch(filters, exact?.booleanValue() ?: true)
+    return DraftSearch(filters)
 }
 
 suspend fun WebSocketServerSession.draftws(uuidDAO: UuidDAO, wsHandler: WsHandler, uuid: String?) {

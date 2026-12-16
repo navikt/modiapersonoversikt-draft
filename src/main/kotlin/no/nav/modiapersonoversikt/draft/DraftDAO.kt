@@ -12,7 +12,7 @@ data class SaveDraftDTO(
     val context: DraftContext
 )
 
-internal data class DraftSearch(val context: DraftContext, val exact: Boolean)
+internal data class DraftSearch(val context: DraftContext)
 
 data class DraftDTO(
     val owner: String,

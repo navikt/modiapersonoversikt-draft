@@ -95,7 +95,7 @@ class ApplicationTest : WithDatabase {
     }
 
     @Test
-    fun `should find existing drafts using body with the same matching rules as GET`() {
+    fun `should find only drafts with the exact body context`() {
         withTestApp(connectionUrl()) {
             val context = mapOf("fnr" to "synthetic-person")
             val saved = saveDraft(SaveDraftDTO("draft content", context + ("caseId" to "case-1")))
@@ -112,22 +112,18 @@ class ApplicationTest : WithDatabase {
             }
 
             assertEquals(emptyList<DraftDTO>(), search(mapOf("context" to context)))
-            assertDraftDTOMatches(saved.data, search(mapOf("context" to saved.data.context, "exact" to true)))
-            assertDraftDTOMatches(saved.data, search(mapOf("context" to context, "exact" to false)))
+            assertDraftDTOMatches(saved.data, search(mapOf("context" to saved.data.context)))
+            assertEquals(emptyList<DraftDTO>(), search(mapOf("context" to context, "exact" to false)))
             assertDraftDTOMatches(empty.data, search(mapOf("context" to emptyMap<String, String>())))
-            assertEquals(
-                setOf(saved.data, empty.data),
-                search(mapOf("context" to emptyMap<String, String>(), "exact" to false)).toSet()
-            )
         }
     }
 }
 
 class DraftSearchRouteTest {
     @Test
-    fun `should pass only body filters and authenticated owner to the lookup`() {
+    fun `should look up exact body context for the authenticated owner`() {
         withSearchRoute { calls ->
-            val response = client.post("$SEARCH_PATH?fnr=ignored&exact=true") {
+            val response = client.post("$SEARCH_PATH?fnr=ignored&exact=false") {
                 basicAuth("owner-a", "test")
                 contentType(ContentType.Application.Json)
                 setBody("""{"context":{"fnr":"synthetic-person"},"exact":false,"owner":"owner-b"}""")
@@ -135,7 +131,7 @@ class DraftSearchRouteTest {
             assertEquals(HttpStatusCode.OK, response.status)
             assertEquals(emptyList<DraftDTO>(), response.bodyAsText().fromJson<List<DraftDTO>>())
             assertEquals(
-                listOf(DraftIdentificator("owner-a", mapOf("fnr" to "synthetic-person")) to false),
+                listOf(DraftIdentificator("owner-a", mapOf("fnr" to "synthetic-person")) to true),
                 calls
             )
             val secondResponse = client.post(SEARCH_PATH) {
@@ -168,8 +164,6 @@ class DraftSearchRouteTest {
                 """{}""",
                 """{"context":null}""",
                 """{"context":{"fnr":123}}""",
-                """{"context":{},"exact":"false"}""",
-                """{"context":{},"exact":null}""",
                 """{"context":{"fnr":"private-marker"}""",
                 """{"context":{}} {"extra":"private-marker"}"""
             )

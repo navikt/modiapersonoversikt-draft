@@ -13,14 +13,13 @@ Send konteksten som JSON, uten fødselsnummer i URL-en:
 POST /api/draft/search
 Content-Type: application/json
 
-{"context":{"fnr":"<fnr>"},"exact":true}
+{"context":{"fnr":"<fnr>"}}
 ```
 
-`context` må være et objekt med strengverdier. `exact` er `true` som standard og
-krever at hele konteksten er lik. Med `exact: false` holder det at kladden
-inneholder de oppgitte feltene og verdiene. Med `exact: false` og tom kontekst
-(`{}`) får du alle kladdene til den innloggede brukeren. Svaret er en liste med
-kladder, eller `[]` hvis ingen passer. Ugyldig JSON eller ugyldige felt gir `400`.
+`context` må være et objekt med strengverdier. Oppslaget krever at hele
+konteksten er lik. Tom kontekst (`{}`) treffer derfor bare kladder med tom
+kontekst. Svaret er en liste med kladder, eller `[]` hvis ingen passer.
+Ugyldig JSON eller ugyldig `context` gir `400`.
 
 `GET /api/draft` virker som før under overgangen. Bytt til POST slik:
 
