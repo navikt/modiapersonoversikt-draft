@@ -12,6 +12,8 @@ data class SaveDraftDTO(
     val context: DraftContext
 )
 
+internal data class DraftSearch(val context: DraftContext)
+
 data class DraftDTO(
     val owner: String,
     val content: String,

@@ -1,5 +1,8 @@
 package no.nav.modiapersonoversikt.draft
 
+import com.fasterxml.jackson.core.JsonProcessingException
+import com.fasterxml.jackson.databind.DeserializationFeature
+import com.fasterxml.jackson.databind.JsonNode
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -12,7 +15,9 @@ import io.ktor.websocket.*
 import kotlinx.coroutines.channels.ClosedReceiveChannelException
 import kotlinx.coroutines.runBlocking
 import no.nav.modiapersonoversikt.UUIDPrincipal
+import no.nav.modiapersonoversikt.infrastructure.respondProblem
 import no.nav.modiapersonoversikt.log
+import no.nav.modiapersonoversikt.utils.JacksonUtils
 import no.nav.modiapersonoversikt.utils.SessionList
 import no.nav.personoversikt.common.ktor.utils.Security.SubjectPrincipal
 import java.util.*
@@ -42,6 +47,19 @@ fun Route.draftRoutes(authProviders: Array<String?>, dao: DraftDAO, uuidDAO: Uui
                 withSubject { subject ->
                     val dto: SaveDraftDTO = call.receive()
                     val result = dao.save(dto.fromDTO(subject))
+                    call.respond(result.toDTO())
+                }
+            }
+
+            post("/search") {
+                withSubject { subject ->
+                    if (!call.request.contentType().match(ContentType.Application.Json)) {
+                        return@withSubject call.respondProblem(HttpStatusCode.UnsupportedMediaType)
+                    }
+                    val search = requireNotNull(call.receiveDraftSearch()) { "Invalid draft search body" }
+                    val dto = DraftIdentificatorDTO(subject, search.context)
+                    val result = dao.get(dto.fromDTO())
+                    call.response.headers.append(HttpHeaders.CacheControl, "no-store")
                     call.respond(result.toDTO())
                 }
             }
@@ -77,6 +95,25 @@ fun Route.draftRoutes(authProviders: Array<String?>, dao: DraftDAO, uuidDAO: Uui
         }
     }
 
+}
+
+private val draftSearchReader = JacksonUtils.objectMapper.readerFor(JsonNode::class.java)
+    .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+    .with(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
+
+private suspend fun ApplicationCall.receiveDraftSearch(): DraftSearch? {
+    val body: JsonNode = try {
+        draftSearchReader.readValue(receiveText())
+    } catch (_: JsonProcessingException) {
+        return null
+    }
+    val context = body.get("context") ?: return null
+    if (!context.isObject) return null
+    val filters = context.properties().associate { (key, value) ->
+        if (!value.isTextual) return null
+        key to value.textValue()
+    }
+    return DraftSearch(filters)
 }
 
 suspend fun WebSocketServerSession.draftws(uuidDAO: UuidDAO, wsHandler: WsHandler, uuid: String?) {
