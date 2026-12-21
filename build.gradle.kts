@@ -3,12 +3,12 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 val mainClass = "no.nav.modiapersonoversikt.MainKt"
 val kotlinVersion = "2.5.0"
-val ktorVersion = "3.6.2"
-val prometheusVersion = "1.18.0"
-val logbackVersion = "1.6.8"
+val ktorVersion = "3.6.3"
+val prometheusVersion = "1.18.1"
+val logbackVersion = "1.6.10"
 val logstashVersion = "9.0"
 val modiaCommonVersion = "1.2026.08.06-12.11-d922f6248916"
-val flywayVersion = "13.14.0"
+val flywayVersion = "13.15.0"
 val hikariVersion = "7.1.0"
 val postgresqlVersion = "42.7.15"
 
@@ -64,8 +64,8 @@ dependencies {
 
     implementation("io.ktor:ktor-server-content-negotiation:$ktorVersion")
     implementation("io.ktor:ktor-serialization-jackson:$ktorVersion")
-    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.0")
-    implementation(platform("tools.jackson:jackson-bom:3.3.0"))
+    implementation("com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.23.1")
+    implementation(platform("tools.jackson:jackson-bom:3.3.1"))
 
     implementation("io.ktor:ktor-server-metrics-micrometer:$ktorVersion")
     implementation("io.micrometer:micrometer-registry-prometheus:$prometheusVersion")
